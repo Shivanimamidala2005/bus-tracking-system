@@ -5,6 +5,7 @@ import Login from "./pages/Login/Login";
 import StudentDashboard from "./pages/Student/StudentDashboard";
 import DriverDashboard from "./pages/Driver/DriverDashboard";
 import AdminDashboard from "./pages/Admin/AdminDashboard";
+import BusTracking from "./pages/BusTracking";
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
       <Route path="/student" element={<StudentDashboard />} />
       <Route path="/driver" element={<DriverDashboard />} />
       <Route path="/admin" element={<AdminDashboard />} />
+      <Route path="/tracking" element={<BusTracking />} />
     </Routes>
   );
 }

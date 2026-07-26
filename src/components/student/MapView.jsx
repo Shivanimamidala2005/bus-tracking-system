@@ -1,45 +1,108 @@
-import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
-import { useState, useEffect } from "react";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Polyline,
+  useMap,
+} from "react-leaflet";
+import { useEffect, useState, useContext } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 
-export default function MapView() {
-  const route = [
-    [15.9129, 79.74], // Start (example)
-    [15.92, 79.75],
-    [15.93, 79.76],
-    [15.94, 79.77], // College
-  ];
+import { busRoute } from "../../data/busRoute";
+import { getBusLocation } from "../../services/busService";
+import { AuthContext } from "../../context/AuthContext";
 
-  const [position, setPosition] = useState(route[0]);
+// Fix default Leaflet marker
+delete L.Icon.Default.prototype._getIconUrl;
 
-  let index = 0;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+});
+
+const busIcon = new L.Icon({
+  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+});
+
+function ChangeMapView({ center }) {
+  const map = useMap();
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      index++;
+    console.log("Moving map to:", center);
 
-      if (index < route.length) {
-        setPosition(route[index]);
-      } else {
-        clearInterval(interval);
+    map.flyTo(center, map.getZoom(), {
+      animate: true,
+      duration: 1,
+    });
+  }, [center, map]);
+
+  return null;
+}
+
+export default function MapView() {
+  const { token } = useContext(AuthContext);
+
+  const busId = "6a535e3e22015ae9005356f2";
+
+  const [position, setPosition] = useState(busRoute[0]);
+
+  useEffect(() => {
+    if (!token) return;
+
+    const fetchLocation = async () => {
+      try {
+        const data = await getBusLocation(busId, token);
+
+        const newPosition = [
+          Number(data.currentLocation.latitude),
+          Number(data.currentLocation.longitude),
+        ];
+
+        console.log("Old:", position);
+        console.log("New:", newPosition);
+
+        setPosition([...newPosition]);
+      } catch (err) {
+        console.error(err);
       }
-    }, 2000);
+    };
+
+    fetchLocation();
+
+    const interval = setInterval(fetchLocation, 5000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [token]);
+
+  useEffect(() => {
+    console.log("Position state updated:", position);
+  }, [position]);
 
   return (
     <MapContainer
-      center={route[0]}
-      zoom={13}
-      style={{ height: "300px", width: "100%" }}
+      center={position}
+      zoom={15}
+      style={{ height: "400px", width: "100%" }}
+      whenReady={(e) => {
+        console.log("Map Ready", e.target);
+      }}
     >
-      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      <ChangeMapView center={position} />
 
-      {/* Route Line */}
-      <Polyline positions={route} color="blue" />
+      <TileLayer
+        attribution="&copy; OpenStreetMap contributors"
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
 
-      {/* Moving Bus Marker */}
-      <Marker position={position} />
+      <Polyline positions={busRoute} color="blue" />
+
+      <Marker key={position.join(",")} position={position} icon={busIcon} />
     </MapContainer>
   );
 }

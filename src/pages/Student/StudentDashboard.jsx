@@ -1,12 +1,16 @@
 import "./StudentDashboard.css";
 import MapView from "../../components/student/MapView";
 import { calculateETA } from "../../utils/etaCalculator";
+import { useContext } from "react";
+import { BusContext } from "../../context/BusContext";
 
 export default function StudentDashboard() {
   const distance = 8; // km (bus to college)
   const speed = 25; // km/h (from driver simulation)
 
   const eta = calculateETA(distance, speed);
+
+  const { tripStarted } = useContext(BusContext);
   return (
     <div className="student-container">
       {/* Sidebar */}
@@ -32,10 +36,10 @@ export default function StudentDashboard() {
 
         {/* Cards Section */}
         <div className="cards">
-          <div className="card blue">
-            <h3>Bus Status</h3>
-            <p>🟢 On Route</p>
-          </div>
+          <p>
+            <strong>Status:</strong>{" "}
+            {tripStarted ? "🟢 On Route" : "🔴 Not Started"}
+          </p>
 
           <div className="card blue">
             <h3>Live ETA</h3>
@@ -52,6 +56,25 @@ export default function StudentDashboard() {
         <div className="map-box">
           <h3>Live Map View</h3>
           <MapView />
+        </div>
+
+        <div className="bus-info">
+          <h3>Live Bus Information</h3>
+          <p>
+            <strong>Bus No:</strong> AP39 AB 1234
+          </p>
+          <p>
+            <strong>Status:</strong> On Route
+          </p>
+          <p>
+            <strong>Current Stop:</strong> Engineering Block
+          </p>
+          <p>
+            <strong>ETA:</strong> 10 Minutes
+          </p>
+          <p>
+            <strong>Speed:</strong> 35 km/h
+          </p>
         </div>
 
         {/* Notification */}
